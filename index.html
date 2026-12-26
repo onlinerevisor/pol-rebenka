@@ -1,0 +1,74 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пол будущего ребёнка</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Пол ребёнка">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{font-family:sans-serif;margin:0;background:linear-gradient(160deg,#e3f2fd,#fce4ec);color:#37474f;min-height:100vh}
+.wrap{padding:40px 14px 28px;max-width:560px;margin:auto}
+h1{font-size:23px;text-align:center;margin:6px 0 14px;color:#455a64}
+h1 .b{color:#1976d2}h1 .g{color:#d81b60}
+.card{background:rgba(255,255,255,.92);border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 4px 16px rgba(0,0,0,.10)}
+label{display:block;font-weight:bold;margin:9px 0 4px;font-size:18px}.note{font-size:13px;font-weight:normal;color:#78909c}
+input,select{width:100%;padding:11px;border:2px solid #cfd8dc;border-radius:13px;font-size:17px;background:#fff}
+input:focus,select:focus{outline:none;border-color:#f48fb1}
+button{width:100%;padding:13px;margin-top:13px;border:0;border-radius:15px;background:linear-gradient(90deg,#42a5f5,#ec407a);color:#fff;font-size:18px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.result{font-size:18px;line-height:1.45;text-align:center}
+.boy{color:#1565c0;font-weight:bold;font-size:24px}.girl{color:#d81b60;font-weight:bold;font-size:24px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px;border-bottom:1px solid #eceff1;text-align:left}
+</style></head><body><div class="wrap">
+<h1><span class="b">Мальчик</span> или <span class="g">девочка</span>?</h1>
+
+<div class="card">
+<label>Дата рождения мужчины<br><span class="note">или крупная потеря крови от 1 литра</span></label><input type="date" id="man">
+<label>Дата рождения женщины<br><span class="note">или крупная потеря крови от 1 литра</span></label><input type="date" id="woman">
+<label>Что считаем</label>
+<select id="mode"><option value="conception">Дата зачатия</option><option value="birth">Дата рождения ребёнка (проверка)</option></select>
+<label>Дата</label><input type="date" id="when">
+<button onclick="calc()">Рассчитать</button>
+</div>
+<div class="card result" id="out"></div>
+<div class="card"><b>Календарь по годам</b><div id="cal"></div></div>
+</div><script>
+function d(id){var v=document.getElementById(id).value;return v?new Date(v+'T12:00:00'):null;}
+function ageYears(birth,at){return (at-birth)/(365.2425*86400000);}
+function lastRenewal(birth,cycle,at){
+ var d=new Date(birth);
+ while(true){var next=new Date(d);next.setFullYear(next.getFullYear()+cycle);if(next>at)break;d=next;}
+ return d;
+}
+function remainders(man,woman,at){
+ var ma=ageYears(man,at),wa=ageYears(woman,at);
+ var md=lastRenewal(man,4,at),wd=lastRenewal(woman,3,at);
+ return {ma:ma,wa:wa,mr:(at-md)/86400000,wr:(at-wd)/86400000,md:md,wd:wd};
+}
+function verdict(r,man,woman){
+ if(man&&woman&&man.getMonth()==woman.getMonth()&&r.md.getFullYear()==r.wd.getFullYear())return {t:'Двойня',c:''};
+ if(Math.abs(r.mr-r.wr)<30)return {t:'Двойня',c:''};
+ return r.mr<r.wr?{t:'Мальчик',c:'boy'}:{t:'Девочка',c:'girl'};
+}
+function fmt(x){return x.toFixed(2).replace('.',',');}
+function calc(){
+ var man=d('man'),woman=d('woman'),when=d('when'),mode=document.getElementById('mode').value;
+ var out=document.getElementById('out');
+ if(!man||!woman||!when){out.textContent='Заполните все три даты.';return;}
+ var conception=new Date(when);
+ if(mode=='birth')conception.setDate(conception.getDate()-266);
+ var r=remainders(man,woman,conception),v=verdict(r,man,woman);
+ out.innerHTML='95%: <span class="'+v.c+'">'+v.t+'</span>';
+ var rows='<table><tr><th>Период зачатия</th><th>95%</th></tr>';
+ var start=new Date(conception);start.setDate(1);
+ var cur=null,from=null;
+ for(var i=0;i<=72;i++){
+  var at=new Date(start);at.setMonth(at.getMonth()+i);
+  var vv=verdict(remainders(man,woman,at),man,woman).t;
+  if(vv!==cur){if(cur!==null)rows+='<tr><td>'+from.toLocaleDateString('ru-RU')+' — '+at.toLocaleDateString('ru-RU')+'</td><td>'+cur+'</td></tr>';cur=vv;from=at;}
+ }
+ rows+='</table>';document.getElementById('cal').innerHTML=rows;
+ try{localStorage.setItem('dates',JSON.stringify([document.getElementById('man').value,document.getElementById('woman').value,document.getElementById('when').value,mode]));}catch(e){}
+}
+try{var s=JSON.parse(localStorage.getItem('dates')||'null');if(s){document.getElementById('man').value=s[0];document.getElementById('woman').value=s[1];document.getElementById('when').value=s[2];document.getElementById('mode').value=s[3];calc();}}catch(e){}
+</script></body></html>
